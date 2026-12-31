@@ -1,13 +1,13 @@
-import crypto from 'crypto';
-import bcrypt from 'bcryptjs';
-import { cookies } from 'next/headers';
-import { prisma } from './prisma';
+import crypto from "crypto";
+import bcrypt from "bcryptjs";
+import { cookies } from "next/headers";
+import { prisma } from "./prisma";
 
-export const SESSION_COOKIE_NAME = 'af_session';
+export const SESSION_COOKIE_NAME = "af_session";
 const SESSION_DAYS = 7;
 
 export function hashToken(raw: string) {
-  return crypto.createHash('sha256').update(raw).digest('hex');
+  return crypto.createHash("sha256").update(raw).digest("hex");
 }
 
 export async function hashPassword(password: string) {
@@ -19,7 +19,7 @@ export async function verifyPassword(password: string, hash: string) {
 }
 
 export async function createSession(userId: string) {
-  const token = crypto.randomBytes(32).toString('base64url');
+  const token = crypto.randomBytes(32).toString("base64url");
   const tokenHash = hashToken(token);
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
 
@@ -30,9 +30,9 @@ export async function createSession(userId: string) {
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
     expires: expiresAt,
   });
 }
@@ -77,4 +77,19 @@ export async function getSessionUser() {
     return null;
   }
   return session.user;
+}
+
+/**
+ * 渡されたユーザーが管理者（サイトオーナー）かどうかを判定する。
+ *
+ * 環境変数 `ADMIN_EMAIL` とユーザーのメールアドレスを
+ * 大文字・小文字を区別せず比較する。
+ *
+ * @param user - 判定対象のセッションユーザー（未ログイン時は `null`）
+ * @returns 管理者であれば `true`、それ以外は `false`
+ */
+export function isAdminUser(user: { email: string } | null | undefined) {
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (!user || !adminEmail) return false;
+  return user.email.toLowerCase() === adminEmail;
 }

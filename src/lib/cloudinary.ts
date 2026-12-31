@@ -1,15 +1,28 @@
-import { PrismaClient } from '@prisma/client';
+import { v2 as cloudinary } from 'cloudinary';
 
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
-};
+cloudinary.config({
+  cloud_name:
+    process.env.CLOUDINARY_CLOUD_NAME ||
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+  secure: true,
+});
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
+export async function uploadToAloneFascism(
+  fileDataUrl: string,
+  subFolder: 'posts' | 'avatars' = 'posts'
+) {
+  const result = await cloudinary.uploader.upload(fileDataUrl, {
+    folder: `alone_fascism/${subFolder}`,
+    resource_type: 'image',
+    transformation: [{ fetch_format: 'auto', quality: 'auto' }],
   });
 
-if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.prisma = prisma;
+  return {
+    url: result.secure_url,
+    publicId: result.public_id,
+  };
 }
+
+export { cloudinary };
